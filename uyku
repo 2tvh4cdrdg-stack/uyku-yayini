@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Uyku Yayını Overlay</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #1d2647 0%, #0d1226 55%, #050711 100%);
+      color: #eef2ff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 40px 24px;
+      position: relative;
+    }
+
+    #stars {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .star {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      opacity: 0.7;
+      animation: twinkle infinite alternate ease-in-out;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.15; transform: scale(0.8); }
+      100% { opacity: 0.95; transform: scale(1.2); }
+    }
+
+    .top-bar {
+      z-index: 2;
+      text-align: center;
+      width: 100%;
+    }
+
+    .live-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+      backdrop-filter: blur(6px);
+    }
+
+    .rain-status {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #93c5fd;
+      opacity: 0.85;
+      min-height: 18px;
+    }
+
+    .clock {
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-shadow: 0 0 20px rgba(147, 197, 253, 0.5);
+    }
+
+    .center-area {
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 460px;
+      gap: 24px;
+    }
+
+    .breath-circle {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(253, 230, 138, 0.95) 0%, rgba(165, 180, 252, 0.4) 65%, transparent 100%);
+      box-shadow: 0 0 60px rgba(199, 210, 254, 0.45);
+      animation: breathe 6s infinite ease-in-out;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 56px;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(0.92); opacity: 0.85; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+
+    .wish-card {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(165, 180, 252, 0.25);
+      border-radius: 20px;
+      padding: 20px 24px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4);
+      transition: all 0.5s ease;
+    }
+
+    .wish-label {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #a5b4fc;
+      margin-bottom: 8px;
+    }
+
+    .wish-text {
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #fef3c7;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wish-author {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+
+    #gift-alert {
+      position: fixed;
+      top: 150px;
+      background: linear-gradient(135deg, #4f46e5, #ec4899);
+      padding: 14px 26px;
+      border-radius: 999px;
+      font-size: 18px;
+      font-weight: 700;
+      box-shadow: 0 0 30px rgba(236, 72, 153, 0.6);
+      z-index: 10;
+      opacity: 0;
+      transform: translateY(-20px) scale(0.9);
+      transition: all 0.4s ease;
+      pointer-events: none;
+    }
+
+    #gift-alert.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .bottom-area {
+      z-index: 2;
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .gift-rules {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .rule-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .rule-box span {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .goal-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+
+    .goal-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: #cbd5e1;
+    }
+
+    .progress-bg {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 15%;
+      background: linear-gradient(90deg, #818cf8, #f472b6);
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+  </style>
+</head>
+<body>
+  <div id="stars"></div>
+
+  <div id="gift-alert">🎁 Hediye Geldi!</div>
+
+  <div class="top-bar">
+    <div class="live-badge">🌙 UYKU YAYINI • SADECE HEDİYE ATANLARIN DİLEĞİ</div>
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="rain-status" id="rain-status">🌧️ Hediye at, dileğin ekrana gelsin ve yağmur başlasın</div>
+  </div>
+
+  <div class="center-area">
+    <div class="breath-circle">🌙</div>
+
+    <div class="wish-card">
+      <div class="wish-label">✨ Hediye Sahibi Dileği</div>
+      <div class="wish-text" id="wish-text">Dileğinin ekrana çıkması için hediye gönderebilirsin.</div>
+      <div class="wish-author" id="wish-author">@bekleniyor</div>
+    </div>
+  </div>
+
+  <div class="bottom-area">
+    <div class="gift-rules">
+      <div class="rule-box">
+        <span>🎁</span>
+        Dilek Hakkı Aç
+      </div>
+      <div class="rule-box">
+        <span>🌧️</span>
+        Yağmur Başlatır
+      </div>
+      <div class="rule-box">
+        <span>👑</span>
+        Geceye Damga Vur
+      </div>
+    </div>
+
+    <div class="goal-box">
+      <div class="goal-header">
+        <span>🎁 Gece Hedefi</span>
+        <span id="goal-text">15 / 100</span>
+      </div>
+      <div class="progress-bg">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const starsContainer = document.getElementById('stars');
+    for (let i = 0; i < 80; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      const size = Math.random() * 3 + 1;
+      star.style.width = `${size}px`;
+      star.style.height = `${size}px`;
+      star.style.left = `${Math.random() * 100}%`;
+      star.style.top = `${Math.random() * 100}%`;
+      star.style.animationDuration = `${Math.random() * 3 + 2}s`;
+      starsContainer.appendChild(star);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString('tr-TR');
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    const GIFTER_WINDOW_MS = 0;
+    const giftedUsers = new Map();
+    const wishes = [];
+
+    let currentWishIndex = 0;
+    let giftCount = 15;
+    const giftGoal = 100;
+
+    function normalizeUser(username) {
+      return String(username || '').trim().replace(/^@+/, '').toLowerCase();
+    }
+
+    function addGifter(username) {
+      const key = normalizeUser(username);
+      if (!key) return;
+      giftedUsers.set(key, Date.now());
+    }
+
+    function isEligibleGifter(username) {
+      const key = normalizeUser(username);
+      if (!key || !giftedUsers.has(key)) return false;
+
+      if (GIFTER_WINDOW_MS > 0) {
+        const lastGiftTime = giftedUsers.get(key);
+        if (Date.now() - lastGiftTime > GIFTER_WINDOW_MS) {
+          giftedUsers.delete(key);
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function addFilteredWish(username, text) {
+      if (!isEligibleGifter(username)) {
+        return;
+      }
+
+      const cleanText = String(text || '').trim();
+      if (!cleanText) return;
+
+      const cleanUser = String(username || '').trim().replace(/^@+/, '');
+      wishes.unshift({ author: `@${cleanUser}`, text: cleanText });
+      if (wishes.length > 20) wishes.pop();
+      currentWishIndex = 0;
+      showNextWish();
+    }
+
+    function showNextWish() {
+      if (wishes.length === 0) {
+        document.getElementById('wish-text').textContent = 'Dileğinin ekrana çıkması için hediye gönderebilirsin.';
+        document.getElementById('wish-author').textContent = '@bekleniyor';
+        return;
+      }
+
+      const wish = wishes[currentWishIndex];
+      document.getElementById('wish-text').textContent = wish.text;
+      document.getElementById('wish-author').textContent = wish.author;
+      currentWishIndex = (currentWishIndex + 1) % wishes.length;
+    }
+
+    setInterval(showNextWish, 6000);
+
+    let audioCtx = null;
+    let rainGain = null;
+    let rainStopTimeout = null;
+    const RAIN_DURATION_MS = 20000;
+    const MAX_RAIN_VOLUME = 0.25;
+
+    function initRainEngine() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return;
+      }
+
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass();
+
+      const bufferSize = audioCtx.sampleRate * 4;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+        b6 = white * 0.115926;
+      }
+
+      const whiteNoise = audioCtx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+      whiteNoise.loop = true;
+
+      const lowpass = audioCtx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = 1100;
+
+      rainGain = audioCtx.createGain();
+      rainGain.gain.value = 0.0001;
+
+      whiteNoise.connect(lowpass);
+      lowpass.connect(rainGain);
+      rainGain.connect(audioCtx.destination);
+      whiteNoise.start(0);
+    }
+
+    function playRainForGift(coins = 1) {
+      try {
+        initRainEngine();
+        if (!audioCtx || !rainGain) return;
+
+        const now = audioCtx.currentTime;
+        const targetGain = Math.min(0.45, MAX_RAIN_VOLUME + Math.min(coins, 20) * 0.008);
+
+        rainGain.gain.cancelScheduledValues(now);
+        rainGain.gain.setValueAtTime(Math.max(0.0001, rainGain.gain.value), now);
+        rainGain.gain.linearRampToValueAtTime(targetGain, now + 2.0);
+
+        const statusEl = document.getElementById('rain-status');
+        statusEl.textContent = '🌧️ Hediye yağmuru başladı...';
+
+        if (rainStopTimeout) {
+          clearTimeout(rainStopTimeout);
+        }
+
+        rainStopTimeout = setTimeout(() => {
+          if (!audioCtx || !rainGain) return;
+          const fadeTime = audioCtx.currentTime;
+          rainGain.gain.cancelScheduledValues(fadeTime);
+          rainGain.gain.setValueAtTime(Math.max(0.0001, rainGain.gain.value), fadeTime);
+          rainGain.gain.linearRampToValueAtTime(0.0001, fadeTime + 4.0);
+          statusEl.textContent = '🌧️ Hediye at, dileğin ekrana gelsin ve yağmur başlasın';
+        }, RAIN_DURATION_MS);
+      } catch (err) {}
+    }
+
+    document.addEventListener('click', () => {
+      initRainEngine();
+    }, { once: true });
+
+    function triggerGift(username, giftName, coins = 1) {
+      addGifter(username);
+
+      giftCount = Math.min(giftGoal, giftCount + coins);
+      const percent = Math.round((giftCount / giftGoal) * 100);
+      document.getElementById('goal-text').textContent = `${giftCount} / ${giftGoal}`;
+      document.getElementById('progress-fill').style.width = `${percent}%`;
+
+      const alertBox = document.getElementById('gift-alert');
+      alertBox.textContent = `🎁 ${username} • ${giftName} gönderdi! (Dilek hakkı açıldı)`;
+      alertBox.classList.add('show');
+
+      playRainForGift(coins);
+
+      setTimeout(() => {
+        alertBox.classList.remove('show');
+      }, 3500);
+    }
+
+    try {
+      const ws = new WebSocket('ws://localhost:8080');
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'gifters' && Array.isArray(data.users)) {
+          data.users.forEach(u => addGifter(u));
+        } else if (data.type === 'comment') {
+          addFilteredWish(data.user, data.text);
+        } else if (data.type === 'gift') {
+          triggerGift(data.user, data.giftName, data.coins || 1);
+        }
+      };
+    } catch (e) {}
+  </script>
+</body>
+</html>
