@@ -1,9 +1,11 @@
 const http = require('http');
 const WebSocket = require('ws');
-const { WebcastPushConnection } = require('tiktok-live-connector');
+const { TikTokLiveConnection, WebcastEvent } = require('tiktok-live-connector');
 
 const PORT = process.env.PORT || 8080;
-const TIKTOK_USERNAME = (process.env.TIKTOK_USERNAME || 'aleksanderalp').replace(/^@+/, '').trim();
+const TIKTOK_USERNAME = (process.env.TIKTOK_USERNAME || 'aleksanderalp')
+  .replace(/^@+/, '')
+  .trim();
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -24,33 +26,45 @@ wss.on('connection', (ws) => {
   ws.send(JSON.stringify({ type: 'gifters', users: Array.from(giftedUsers) }));
 });
 
-const tiktok = new WebcastPushConnection(TIKTOK_USERNAME, {
-  processInitialData: false,
-  enableExtendedGiftInfo: true
-});
+const tiktok = new TikTokLiveConnection(TIKTOK_USERNAME);
 
 function connectTikTok() {
-  tiktok.connect()
+  tiktok
+    .connect()
     .then(() => console.log(`Baglandi: @${TIKTOK_USERNAME}`))
-    .catch(() => setTimeout(connectTikTok, 15000));
+    .catch((err) => {
+      console.error('TikTok baglanti hatasi:', err.message);
+      setTimeout(connectTikTok, 15000);
+    });
 }
 
-tiktok.on('gift', (data) => {
+tiktok.on(WebcastEvent.GIFT, (data) => {
   if (data.giftType === 1 && !data.repeatEnd) return;
-  const user = (data.uniqueId || '').toLowerCase();
+  const user = (data.uniqueId || data.user?.uniqueId || '').toLowerCase();
   if (user) giftedUsers.add(user);
-  broadcast({ type: 'gift', user: data.uniqueId, giftName: data.giftName || 'Hediye', coins: data.diamondCount || 1 });
+
+  broadcast({
+    type: 'gift',
+    user: user || 'izleyici',
+    giftName: data.giftName || 'Hediye',
+    coins: data.diamondCount || 1
+  });
 });
 
-tiktok.on('chat', (data) => {
-  const user = (data.uniqueId || '').toLowerCase();
+tiktok.on(WebcastEvent.CHAT, (data) => {
+  const user = (data.uniqueId || data.user?.uniqueId || '').toLowerCase();
   if (!giftedUsers.has(user)) return;
-  broadcast({ type: 'comment', user: data.uniqueId, text: data.comment });
+
+  broadcast({
+    type: 'comment',
+    user,
+    text: data.comment || ''
+  });
 });
 
 tiktok.on('disconnected', () => setTimeout(connectTikTok, 10000));
 
 server.listen(PORT, () => {
-  console.log(`Bridge calisiyor: ${PORT}`);
+  console.log(`Bridge calisiyor: ${PORT} (@${TIKTOK_USERNAME})`);
   connectTikTok();
 });
